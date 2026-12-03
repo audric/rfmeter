@@ -42,10 +42,10 @@ func TestParseFrame_GoodFrames(t *testing.T) {
 func TestParseFrame_Rejects(t *testing.T) {
 	bad := []string{
 		"",
-		"a-39200011uX", // not 'A' tail
-		"a-39200011xA", // bad unit
-		"b-39200011uA", // not 'a' head
-		"a*39200011uA", // bad sign
+		"a-39200011uX",  // not 'A' tail
+		"a-39200011xA",  // bad unit
+		"b-39200011uA",  // not 'a' head
+		"a*39200011uA",  // bad sign
 		"a-3920abcd1uA", // non-digit body
 		"a-39200011uAa", // wrong length (13)
 		"a-3920001uA",   // wrong length (11)

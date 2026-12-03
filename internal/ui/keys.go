@@ -12,8 +12,8 @@ type KeyHandler struct {
 	OnHelp       func()
 	OnAttenuator func()
 	OnSelectPage func(letter byte) // F3..F10 → 'A'..'H'
-	OnToggleLog  func()             // F11
-	OnSnapshot   func()             // F12
+	OnToggleLog  func()            // F11
+	OnSnapshot   func()            // F12
 	OnEscape     func()
 	OnSpace      func()
 }

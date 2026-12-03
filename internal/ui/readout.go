@@ -17,11 +17,11 @@ type Reading struct {
 	WattsW float64
 	Valid  bool
 	// Context fields for the status line.
-	Page         byte // 'A'..'H'
-	FreqMHz      int  // 0 if unknown
-	OffsetDB     float64
-	OffsetKnown  bool
-	Rate         Rate
+	Page        byte // 'A'..'H'
+	FreqMHz     int  // 0 if unknown
+	OffsetDB    float64
+	OffsetKnown bool
+	Rate        Rate
 }
 
 // Readout is a stateless widget; its data lives in Reading.

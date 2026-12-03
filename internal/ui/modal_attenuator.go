@@ -13,17 +13,16 @@ import (
 	"gioui.org/unit"
 	"gioui.org/widget"
 	"gioui.org/widget/material"
-
 )
 
 // Attenuator holds the persistent state of the F2 modal.
 type Attenuator struct {
-	Th        *material.Theme
-	SignalIn  widget.Editor
-	MaxIn     widget.Editor
-	MarginIn  widget.Editor
-	ApplyBtn  widget.Clickable
-	OnApply   func(attenuationDB float64)
+	Th       *material.Theme
+	SignalIn widget.Editor
+	MaxIn    widget.Editor
+	MarginIn widget.Editor
+	ApplyBtn widget.Clickable
+	OnApply  func(attenuationDB float64)
 }
 
 // NewAttenuator returns a modal with defaults: max=0, margin=6.

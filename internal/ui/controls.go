@@ -35,7 +35,7 @@ type Controls struct {
 	Th *material.Theme
 
 	PageBtns    [8]widget.Clickable
-	Selected    byte    // 'A'..'H'
+	Selected    byte       // 'A'..'H'
 	PageFreqs   [8]int     // saved freq MHz per band; 0 = unknown
 	PageOffsets [8]float64 // saved offset dB per band
 	PageKnown   [8]bool    // whether the corresponding band's config is known
