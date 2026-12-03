@@ -122,3 +122,25 @@ docs/             spec, plan, device photo, vendor docs
 Vendor's original docs are in `docs/rfmeter_doc.txt` (plain text
 extract) and `rf_power_meter_100khz_to10Ghz/Dock/USB-RF-Power-Meter.docx`
 (extracted from the vendor zip).
+
+## License
+
+Copyright (C) 2026 Audric IW1GEU
+
+This program is free software: you can redistribute it and/or modify it
+under the terms of the GNU General Public License as published by the
+Free Software Foundation, either version 3 of the License, or (at your
+option) any later version. It is distributed WITHOUT ANY
+WARRANTY; see [LICENSE](LICENSE) for the full text.
+
+### Third-party licenses
+
+Binaries include the following libraries:
+
+- [Gio](https://gioui.org) — MIT / Unlicense
+- [fogleman/gg](https://github.com/fogleman/gg) — MIT
+- [golang/freetype](https://github.com/golang/freetype) — FreeType
+  License. Portions of this software are copyright © The FreeType
+  Project (www.freetype.org). All rights reserved.
+- [go.bug.st/serial](https://github.com/bugst/go-serial) — BSD-3-Clause
+- `golang.org/x/*` — BSD-3-Clause
