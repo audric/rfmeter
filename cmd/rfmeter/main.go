@@ -3,6 +3,7 @@
 package main
 
 import (
+	"flag"
 	"log"
 	"os"
 	"time"
@@ -14,10 +15,16 @@ import (
 )
 
 func main() {
+	demo := flag.Bool("demo", false, "run from a synthetic signal, with no meter attached")
+	flag.Parse()
 	go func() {
 		a := ui.New()
-		c := ui.NewController(a)
-		a.FrameSource = func() []meter.Frame { return c.FramesSince(60 * time.Second) }
+		if *demo {
+			a.StartDemo()
+		} else {
+			c := ui.NewController(a)
+			a.FrameSource = func() []meter.Frame { return c.FramesSince(60 * time.Second) }
+		}
 		w := new(app.Window)
 		w.Option(ui.DefaultWindowOptions()...)
 		// Drive redraws at ~20 Hz so the live plot scrolls smoothly.

@@ -15,10 +15,9 @@ import (
 
 // Controller owns the serial port, buffer, log, and pumps updates into App.
 type Controller struct {
-	App  *App
-	Buf  *state.Buffer
-	Hist *state.Histogram
-	Log  *state.CsvLog
+	App *App
+	Buf *state.Buffer
+	Log *state.CsvLog
 
 	mu     sync.Mutex
 	port   *meter.Port
@@ -29,23 +28,20 @@ type Controller struct {
 // NewController wires storage to the App and starts auto-detect.
 func NewController(a *App) *Controller {
 	c := &Controller{
-		App:  a,
-		Buf:  state.NewBuffer(12000),
-		Hist: state.NewHistogram(),
-		Log:  state.NewCsvLog(),
+		App: a,
+		Buf: state.NewBuffer(12000),
+		Log: state.NewCsvLog(),
 	}
 	// Replace synthetic data with real frames.
-	a.Hist = c.Hist
 	a.fakeFrames = nil
 
-	a.Controls.OnLogToggle = c.toggleLog
 	a.Controls.OnApply = c.applyPage
 	a.Controls.OnRateSelect = c.setRate
 	a.Controls.OnPageSelect = c.selectBand
 	a.Keys.OnSelectPage = c.selectBand // F-keys go through the same path as button clicks
 	a.Keys.OnToggleLog = c.toggleLog
 	a.Attenuator.OnApply = func(rec float64) {
-		freq, _ := parseInt(a.Controls.FreqInput.Text())
+		freq := a.Controls.PageFreqs[a.Controls.selIndex()]
 		c.applyPage(a.Controls.Selected, freq, rec)
 		a.ShowAttenuator = false
 	}
@@ -102,7 +98,7 @@ func (c *Controller) connect(dev string) {
 		c.mu.Lock()
 		c.port = nil
 		c.App.Controls.Connected = false
-		c.App.Controls.PortLabel = "(disconnected)"
+		c.App.Controls.PortLabel = "disconnected"
 		c.mu.Unlock()
 	}()
 
@@ -124,7 +120,6 @@ func (c *Controller) connect(dev string) {
 	go func() {
 		for f := range frames {
 			c.Buf.Append(f)
-			c.Hist.Add(f.DBm)
 			r := Reading{DBm: f.DBm, WattsW: f.LinearW, Valid: true}
 			c.fillReadCtx(&r)
 			c.App.Read = r

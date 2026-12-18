@@ -4,14 +4,9 @@ package ui
 
 import (
 	"image"
-	"image/color"
 	"time"
 
 	"gioui.org/layout"
-	"gioui.org/op"
-	"gioui.org/op/clip"
-	"gioui.org/op/paint"
-	"gioui.org/unit"
 	"gioui.org/widget/material"
 )
 
@@ -41,19 +36,12 @@ func (a *App) drawToast(gtx layout.Context, th *material.Theme) {
 		return
 	}
 	layout.S.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-		return layout.Inset{Bottom: unit.Dp(24)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-			macro := op.Record(gtx.Ops)
-			lbl := material.Body1(th, text)
-			lbl.Color = color.NRGBA{R: 0xff, G: 0xff, B: 0xff, A: 0xff}
-			dims := layout.UniformInset(unit.Dp(12)).Layout(gtx, lbl.Layout)
-			call := macro.Stop()
-			// Background pill, recorded-then-replayed so it sits behind the text.
-			r := gtx.Dp(unit.Dp(8))
-			bg := color.NRGBA{R: 0x28, G: 0x28, B: 0x32, A: 0xf0}
-			rr := clip.RRect{Rect: image.Rectangle{Max: dims.Size}, NW: r, NE: r, SW: r, SE: r}
-			paint.FillShape(gtx.Ops, bg, rr.Op(gtx.Ops))
-			call.Add(gtx.Ops)
-			return dims
+		return layout.Inset{Bottom: softKeyBarHeight + 16}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+			gtx.Constraints.Min = image.Point{}
+			return boxed(gtx, colPanelHi, colLineHi, func(gtx layout.Context) layout.Dimensions {
+				return layout.Inset{Left: 14, Right: 14, Top: 9, Bottom: 9}.Layout(gtx,
+					sansM(th, text, 12, colText).Layout)
+			})
 		})
 	})
 }

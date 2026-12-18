@@ -4,11 +4,13 @@ package ui
 
 import (
 	"fmt"
+	"image"
 	"math"
 
 	"gioui.org/layout"
-	"gioui.org/unit"
 	"gioui.org/widget/material"
+
+	"rfmeter/internal/state"
 )
 
 // Reading is the live numeric state shown by Readout.
@@ -48,54 +50,112 @@ func formatPower(w float64) string {
 	}
 }
 
-// Layout draws the readout. Returns the natural (compact) size — caller uses
-// layout.Rigid so the surrounding column gives the plot more vertical space.
-func (rd *Readout) Layout(gtx layout.Context, r Reading) layout.Dimensions {
-	if !r.Valid {
-		return material.H3(rd.Th, "no signal").Layout(gtx)
+// bandLabel names a band by what the user set it to: its frequency.
+func bandLabel(freqMHz int) string {
+	if freqMHz <= 0 {
+		return "unset"
 	}
-	w := gtx.Constraints.Max.X
-	dbmPx := float32(w) / 14
-	if dbmPx < 24 {
-		dbmPx = 24
+	return fmt.Sprintf("%d MHz", freqMHz)
+}
+
+// Layout draws the measurement panel: the reading, its linear
+// equivalent, and the statistics of the visible window. live is false
+// when no meter is delivering data, in which case the digits are blanked
+// rather than left showing a stale value.
+func (rd *Readout) Layout(gtx layout.Context, r Reading, live bool, st state.Stats, windowS float64) layout.Dimensions {
+	th := rd.Th
+	live = live && r.Valid
+	value, linear, valCol := "−−.−", "no reading", colTextMute
+	if live {
+		value = minus(fmt.Sprintf("%+.1f", r.DBm))
+		linear = formatPower(r.WattsW)
+		valCol = colText
+		if classifyLevel(inputLevel(r)) == levelOverload {
+			valCol = colDanger
+		}
 	}
-	if dbmPx > 64 {
-		dbmPx = 64
+	ctx := "Band " + bandLabel(r.FreqMHz)
+	if r.OffsetKnown {
+		ctx += minus(fmt.Sprintf("  ·  offset %+.1f dB", r.OffsetDB))
 	}
-	dbmLbl := material.H2(rd.Th, fmt.Sprintf("%+.1f dBm", r.DBm))
-	dbmLbl.TextSize = unit.Sp(dbmPx)
-	pwrLbl := material.H4(rd.Th, formatPower(r.WattsW))
-	pwrLbl.TextSize = unit.Sp(dbmPx / 1.8)
-	status := formatStatus(r)
-	statusLbl := material.Body2(rd.Th, status)
-	statusLbl.TextSize = unit.Sp(dbmPx / 3)
-	return layout.Inset{Top: unit.Dp(6), Bottom: unit.Dp(4)}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
-		// SpaceSides on a Horizontal flex with one Rigid child puts equal
-		// leftover space on both sides — i.e. centers it horizontally.
-		return layout.Flex{Axis: layout.Horizontal, Spacing: layout.SpaceSides, Alignment: layout.Middle}.Layout(gtx,
-			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				return layout.Flex{Axis: layout.Vertical, Alignment: layout.Middle}.Layout(gtx,
-					layout.Rigid(dbmLbl.Layout),
-					layout.Rigid(pwrLbl.Layout),
-					layout.Rigid(statusLbl.Layout),
+	return panel(gtx, 16, func(gtx layout.Context) layout.Dimensions {
+		return layout.Flex{Alignment: layout.End}.Layout(gtx,
+			layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
+				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+						return layout.Flex{Alignment: layout.Baseline}.Layout(gtx,
+							layout.Rigid(caption(th, "Power").Layout),
+							hspace(12),
+							layout.Rigid(sans(th, ctx, 11, colTextDim).Layout),
+						)
+					}),
+					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+						return layout.Flex{Alignment: layout.Baseline}.Layout(gtx,
+							layout.Rigid(monoM(th, value, 58, valCol).Layout),
+							hspace(10),
+							layout.Rigid(sans(th, "dBm", 20, colTextDim).Layout),
+						)
+					}),
+					layout.Rigid(mono(th, linear, 16, colTextDim).Layout),
 				)
+			}),
+			layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+				return rd.stats(gtx, st, windowS)
 			}),
 		)
 	})
 }
 
-func formatStatus(r Reading) string {
-	fkey := "F?"
-	if r.Page >= 'A' && r.Page <= 'H' {
-		fkey = fmt.Sprintf("F%d", int(r.Page-'A')+3)
+// stats draws the 2×2 block of window statistics.
+func (rd *Readout) stats(gtx layout.Context, st state.Stats, windowS float64) layout.Dimensions {
+	th := rd.Th
+	val := func(v float64, signed bool) string {
+		if st.N == 0 {
+			return "—"
+		}
+		if signed {
+			return minus(fmt.Sprintf("%+.1f", v))
+		}
+		return fmt.Sprintf("%.1f", v)
 	}
-	freq := "— MHz"
-	if r.FreqMHz > 0 {
-		freq = fmt.Sprintf("%d MHz", r.FreqMHz)
+	tile := func(name, value, unitLabel string) layout.FlexChild {
+		return layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+			w := gtx.Dp(112)
+			gtx.Constraints.Min.X, gtx.Constraints.Max.X = w, w
+			dims := layout.Inset{Left: 12, Top: 2, Bottom: 2}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+				return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+					layout.Rigid(caption(th, name).Layout),
+					layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+						return layout.Flex{Alignment: layout.Baseline}.Layout(gtx,
+							layout.Rigid(mono(th, value, 16, colText).Layout),
+							hspace(4),
+							layout.Rigid(sans(th, unitLabel, 10, colTextMute).Layout),
+						)
+					}),
+				)
+			})
+			fill(gtx, colLine, image.Rect(0, 0, 1, dims.Size.Y))
+			return dims
+		})
 	}
-	off := "— dB"
-	if r.OffsetKnown {
-		off = fmt.Sprintf("%+.1f dB", r.OffsetDB)
-	}
-	return fmt.Sprintf("%s  ·  %s  ·  off %s  ·  %s", fkey, freq, off, r.Rate.Command())
+	return layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+			return layout.Inset{Left: 12}.Layout(gtx,
+				caption(th, fmt.Sprintf("Last %.0f s  ·  %d samples", windowS, st.N)).Layout)
+		}),
+		vspace(8),
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+			return layout.Flex{}.Layout(gtx,
+				tile("Min", val(st.MinDBm, true), "dBm"),
+				tile("Max", val(st.MaxDBm, true), "dBm"),
+			)
+		}),
+		vspace(8),
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+			return layout.Flex{}.Layout(gtx,
+				tile("Average", val(st.MeanDBm, true), "dBm"),
+				tile("Span", val(st.MaxDBm-st.MinDBm, false), "dB"),
+			)
+		}),
+	)
 }

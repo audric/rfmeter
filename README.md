@@ -1,15 +1,17 @@
 # rfmeter
 
-A native Linux desktop "cockpit" for the Chinese USB RF Power Meter V3
+A native desktop front panel (Linux and Windows) for the Chinese USB RF Power Meter V3
 (USB VID `0483` / PID `5740`, enumerates as a STM32 CDC ACM virtual
 serial port at 921600 baud).
 
 ![device](docs/device.jpg)
 
-The meter streams a single scalar power reading; this app shows it as
-a big numeric readout, a rolling 60 s time-series plot, a histogram of
-recent samples, and exposes the meter's 8 calibration "bands" with
-per-band frequency + offset.
+The meter streams a single scalar power reading. This app presents it
+like a bench instrument: a large numeric readout with min / max /
+average over the last 60 s, a bar showing how close the input is to the
+meter's damage threshold, a rolling trace with the distribution of the
+same samples alongside, and the meter's 8 calibration "bands" with
+per-band frequency and offset.
 
 ![interface](docs/interface.png)
 
@@ -34,6 +36,9 @@ Requires:
 On Windows the system libs and `dialout` group don't apply — see
 [Building on Windows](docs/windows-build.md).
 
+To look around without a meter attached, run `./rfmeter -demo`: the
+panel is driven by a synthetic signal and nothing is sent to any port.
+
 ## Tests
 
 ```bash
@@ -46,26 +51,38 @@ coverage. The UI is verified manually against the live meter.
 ## How it works
 
 - **Auto-detect**: on startup the app enumerates USB serial ports and
-  connects to the first one matching the meter's VID/PID. If you
-  unplug, the status dot turns red and a 1 s ticker reconnects on
-  replug.
+  connects to the first one matching the meter's VID/PID. The status
+  bar shows the connection state and port; if you unplug, it turns red
+  and a 1 s ticker reconnects on replug.
+- **Input level**: the reading includes the selected band's offset (the
+  attenuation you have in line), so the bar under the readout shows
+  what actually reaches the connector — reading minus offset — against
+  the 0 dBm limit, with the highest level of the last 60 s held as a
+  tick. The status bar flags `HIGH LEVEL` within 10 dB of the limit and
+  `OVERLOAD` at or above it.
 - **Bands (F3–F10)**: the meter has 8 calibration entries, each with
   a frequency (MHz) and offset (dB). Pre-populated with the factory
   defaults (100, 200, 300, 400, 1000, 2000, 5000, 6000 MHz) on first
-  launch; refreshed from the meter on connect. Clicking a band button
-  (or pressing its F-key) re-sends the stored config to the meter,
-  which switches its active calibration to that band.
-- **Edit band**: type a new freq / offset and click Apply to update
-  the currently selected band on the meter.
-- **Sample rate (S0/S1/S2)**: slow / medium / fast — sent to the
-  meter as a serial command.
-- **CSV log (F11)**: writes `rfmeter_YYYYMMDD_HHMMSS.csv` to CWD with
-  `time_iso,dbm,linear_w,unit,page` columns. Toggle to stop.
-- **PNG snapshot (F12)**: saves a 1920×1080 image of the current
-  cockpit (readout + plot + histogram + stats).
-- **Attenuator helper (F2)**: given expected signal power and the
+  launch; refreshed from the meter on connect. Clicking a band (or
+  pressing its F-key) re-sends the stored config to the meter, which
+  switches its active calibration to that band.
+- **Band settings**: the frequency and offset boxes show the selected
+  band's stored values. Change one and click Apply to write it to the
+  meter.
+- **Sample rate**: slow / medium / fast — sent to the meter as the
+  serial commands `S0` / `S1` / `S2`.
+- **Hold (Space)**: freezes the trace, distribution and statistics.
+  The readout and the input level bar stay live.
+- **Record CSV (F11)**: writes `rfmeter_YYYYMMDD_HHMMSS.csv` to CWD
+  with `time_iso,dbm,linear_w,unit,page` columns. Toggle to stop.
+- **Save image (F12)**: saves a 1920×1080 PNG of the measurement
+  (readout, statistics, trace and distribution).
+- **Attenuator calculator (F2)**: given expected source power and the
   meter's max safe input (default 0 dBm), computes the attenuation
-  you need to add. Apply writes that as the current band's offset.
+  you need to add, and can write it as the selected band's offset.
+
+Every keyboard action also has a labelled key in the bar at the bottom
+of the window.
 
 > [!CAUTION]
 > **Use attenuators. Use attenuators. Use attenuators.** The meter's
@@ -138,6 +155,9 @@ WARRANTY; see [LICENSE](LICENSE) for the full text.
 Binaries include the following libraries:
 
 - [Gio](https://gioui.org) — MIT / Unlicense
+- [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) typeface
+  — SIL Open Font License 1.1 (see
+  [internal/ui/fonts/OFL.txt](internal/ui/fonts/OFL.txt))
 - [fogleman/gg](https://github.com/fogleman/gg) — MIT
 - [golang/freetype](https://github.com/golang/freetype) — FreeType
   License. Portions of this software are copyright © The FreeType
