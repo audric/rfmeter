@@ -18,11 +18,17 @@ A short field guide for measuring the transmit power of a Meshtastic
    removed and everything in coax, the meter terminates the chain and
    nothing radiates.
 3. In the app, **set a band to your LoRa frequency** (e.g. 868 or
-   915 MHz) — edit any of F3–F10's freq field and Apply.
-4. Press **F2 (Attenuator helper)**, enter the attenuation in dB, and
-   Apply — the app writes it as the band offset so the readout shows
-   the radio's *true* output, not the pad's output.
-5. Trigger a transmission and read the power.
+   915 MHz) — select one of the bands (F3–F10), type the frequency in
+   the Frequency box under the band grid, and click Apply.
+4. Type the attenuation in dB in the **Offset** box and click Apply.
+   The meter adds it to the reading, so the readout shows the radio's
+   *true* output, not the pad's output. (If you have not chosen a pad
+   yet, **F2 (Attenuator calculator)** works one out from the expected
+   source power and can write it as the offset.)
+5. Check the **Input level** bar: it shows what reaches the meter's
+   connector (reading minus offset) and must stay well left of the red
+   zone at 0 dBm.
+6. Trigger a transmission and read the power.
 
 ## Why an attenuator is mandatory
 
@@ -100,8 +106,8 @@ the already-reduced level.
 
 Two ways to make the readout show the node's true output:
 
-- **Quick:** F2 → enter the total attenuation (e.g. `40`) → Apply.
-  The app stores it as the active band's offset.
+- **Quick:** type the total attenuation (e.g. `40`) in the Offset box
+  and click Apply. The app stores it as the selected band's offset.
 - **Precise:** feed a *known* source (or the node at a known setting)
   through your exact pad/cable chain, then nudge the band offset until
   the readout matches the known value. This folds in cable loss,
@@ -121,8 +127,8 @@ frequency correction:
 | IN_865 | 865 MHz |
 | EU_433 / 433-band | 433 MHz |
 
-Edit the freq field of any band button, Apply, then select it before
-measuring. (Factory defaults are 100–6000 MHz; none land exactly on
+Select a band, type the frequency in the Frequency box, and click Apply
+before measuring. (Factory defaults are 100–6000 MHz; none land exactly on
 the LoRa bands, so editing one is expected.)
 
 ## Triggering a transmission
@@ -133,14 +139,16 @@ carrier. To get a readable burst:
 - Send a message / position from the device or the Meshtastic app.
 - Or enable a periodic broadcast (e.g. position or telemetry interval)
   so packets repeat while you watch the plot.
-- Watch the **peak** on the time-series plot (Space pauses it to read
-  a spike); the big readout follows the latest sample, the histogram
-  shows the distribution of recent bursts.
+- Watch the **peak** on the trace (Space holds it to read a spike) and
+  the **Max** figure beside the readout, which is the highest sample
+  of the last 60 s. The big readout follows the latest sample; the
+  distribution beside the trace shows how the recent samples are
+  spread.
 - For a sustained signal, use a CW/test-tone mode if your firmware
   exposes one — otherwise read the packet peaks.
 
-Log a session to CSV with **F11** and grab a **PNG snapshot** with
-**F12** for your test notes.
+Record a session to CSV with **F11** and save a **PNG image** of the
+measurement with **F12** for your test notes.
 
 ## Sanity checklist
 

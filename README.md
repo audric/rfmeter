@@ -45,8 +45,10 @@ panel is driven by a synthetic signal and nothing is sent to any port.
 go test ./...
 ```
 
-Parser, ring buffer, stats/histogram, and CSV logger have unit
-coverage. The UI is verified manually against the live meter.
+Parser, ring buffer, stats, and CSV logger have unit coverage, as do
+the panel's calculations (input level, axis scaling, distribution
+binning, hold, band-settings validation). The drawing itself is
+verified manually against the live meter.
 
 ## How it works
 
@@ -104,13 +106,16 @@ of the window.
 
 | Key | Action |
 |---|---|
-| F1 | Help modal |
-| F2 | Attenuator helper |
+| F1 | Help and shortcuts |
+| F2 | Attenuator calculator |
 | F3..F10 | Select band |
-| F11 | Toggle CSV log |
-| F12 | Save PNG snapshot |
-| Space | Pause / resume the time-series plot |
-| Esc | Close any open modal |
+| F11 | Start / stop recording to CSV |
+| F12 | Save the measurement as a PNG image |
+| Space | Hold / resume the trace and statistics |
+| Esc | Close a dialog or the menu |
+
+While a dialog is open only Esc acts. Each action is also a labelled
+key in the bar at the bottom of the window.
 
 ## Project layout
 
@@ -118,7 +123,7 @@ of the window.
 cmd/rfmeter/      main, wires Controller + Gio window
 internal/meter/   serial I/O, frame parser, config parser
 internal/state/   ring buffer of frames, rolling stats, CSV log
-internal/ui/      Gio cockpit, widgets, modals, snapshot rendering
+internal/ui/      Gio front panel, widgets, dialogs, image rendering
 docs/             spec, plan, device photo, vendor docs
 ```
 

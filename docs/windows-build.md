@@ -8,6 +8,10 @@ graphics stack.
 
 ![rfmeter running on Windows, connected to COM9](windows-interface.png)
 
+*This capture shows the previous interface. The current one is the same
+on Windows as on Linux — see the screenshot in the
+[README](../README.md).*
+
 ## Prerequisites
 
 - **Go 1.22+** (1.25+ is pulled in transitively by `go.bug.st/serial`).
@@ -102,5 +106,7 @@ This works because the Windows build path is CGO-free.
 
 Auto-detection is identical on both: the app matches the meter's USB
 VID `0483` / PID `5740`, so it finds the right `COMx` port without any
-configuration. CSV logs and PNG snapshots are written to the current
+configuration. CSV recordings and PNG images are written to the current
 working directory, same as on Linux.
+
+To try the interface with no meter attached, run `.\rfmeter.exe -demo`.
