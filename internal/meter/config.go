@@ -42,6 +42,17 @@ func ParseConfigReply(b []byte) []Page {
 	return pages
 }
 
+// configPages is the number of entries in a complete Read reply. The
+// meter stores nine; only the first eight are bands the app exposes.
+const configPages = 9
+
+// ConfigComplete reports whether b already holds a whole Read reply, so
+// the caller can stop waiting for more bytes.
+func ConfigComplete(b []byte) bool {
+	cleaned := streamingFrame.ReplaceAll(b, nil)
+	return len(pageEntry.FindAll(cleaned, -1)) >= configPages
+}
+
 // BuildSetPageCmd formats a "set page" command (e.g. "A2400+10.0").
 // Caller appends "\r\n".
 func BuildSetPageCmd(letter byte, freqMHz int, offsetDB float64) string {

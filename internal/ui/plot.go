@@ -160,7 +160,7 @@ func (p *Plot) draw(gtx layout.Context, th *material.Theme, frames []meter.Frame
 		fill(gtx, colGrid, image.Rect(x, trace.Min.Y, x+1, trace.Max.Y))
 		secsAgo := windowS * (1 - frac)
 		lbl, ax := minus(fmt.Sprintf("-%.0f s", secsAgo)), float32(0.5)
-		if windowS < 10 {
+		if step := windowS / xTicks; step != math.Trunc(step) {
 			lbl = minus(fmt.Sprintf("-%.1f s", secsAgo))
 		}
 		if i == xTicks {
@@ -170,10 +170,12 @@ func (p *Plot) draw(gtx layout.Context, th *material.Theme, frames []meter.Frame
 	}
 
 	// Trace: one min..max column per pixel, so no sample is ever skipped
-	// however many arrive per pixel.
+	// however many arrive per pixel. Where samples are sparser than
+	// pixels (slow sample rates), each value is held until the next, so
+	// the trace is a continuous stepped line rather than loose ticks.
 	type bucket struct {
-		lo, hi float64
-		has    bool
+		lo, hi, last float64
+		has          bool
 	}
 	buckets := make([]bucket, cw)
 	for _, f := range frames {
@@ -186,10 +188,10 @@ func (p *Plot) draw(gtx layout.Context, th *material.Theme, frames []meter.Frame
 		}
 		b := &buckets[bi]
 		if !b.has {
-			*b = bucket{lo: f.DBm, hi: f.DBm, has: true}
+			*b = bucket{lo: f.DBm, hi: f.DBm, last: f.DBm, has: true}
 			continue
 		}
-		b.lo, b.hi = math.Min(b.lo, f.DBm), math.Max(b.hi, f.DBm)
+		b.lo, b.hi, b.last = math.Min(b.lo, f.DBm), math.Max(b.hi, f.DBm), f.DBm
 	}
 	clamp := func(y int) int { return min(max(y, trace.Min.Y), trace.Max.Y-1) }
 	thick := max(gtx.Dp(2), 2)
@@ -203,10 +205,16 @@ func (p *Plot) draw(gtx layout.Context, th *material.Theme, frames []meter.Frame
 		// Join to the previous column so the trace reads as a line.
 		if prev >= 0 {
 			pt, pb := clamp(yOf(buckets[prev].hi)), clamp(yOf(buckets[prev].lo))
+			if x-prev > 1 {
+				// Hold the previous value across the empty columns.
+				pt = clamp(yOf(buckets[prev].last))
+				pb = pt
+				fill(gtx, colAccent, image.Rect(trace.Min.X+prev+1, pt, trace.Min.X+x, pt+thick))
+			}
 			if pb < yTop {
 				yTop = pb
 			} else if pt > yBot {
-				yBot = pt
+				yBot = pt + thick
 			}
 		}
 		if yBot-yTop < thick {

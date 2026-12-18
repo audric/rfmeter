@@ -83,7 +83,7 @@ func Snapshot(dir string, d SnapshotData) (string, error) {
 	snapText(dc, snapshotFace(24), colTextDim, ctx, mx+110, 70, 0, 0.5)
 	value, linear := "−−.−", "no reading"
 	if r.Valid {
-		value, linear = minus(fmt.Sprintf("%+.1f", r.DBm)), formatPower(r.WattsW)
+		value, linear = minus(fmt.Sprintf("%+.1f", r.DBm)), formatPower(linearPower(r))
 	}
 	vw := snapText(dc, snapshotMonoFace(130), colText, value, mx-6, 175, 0, 0.5)
 	snapText(dc, snapshotFace(46), colTextDim, "dBm", mx+vw+18, 195, 0, 0.5)

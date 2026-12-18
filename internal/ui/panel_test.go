@@ -22,6 +22,18 @@ func TestInputLevelRemovesOffset(t *testing.T) {
 	}
 }
 
+// Below 1 µW the meter's own linear figure is too coarse (it reports
+// zero under about −50 dBm), so the display derives it from dBm.
+func TestLinearPowerFallsBackToDBm(t *testing.T) {
+	got := linearPower(Reading{DBm: -60, WattsW: 0})
+	if got < 0.99e-9 || got > 1.01e-9 {
+		t.Fatalf("linearPower at -60 dBm with a zero report = %g W, want 1 nW", got)
+	}
+	if got := linearPower(Reading{DBm: 22, WattsW: 0.15849}); got != 0.15849 {
+		t.Fatalf("a usable report must be shown as sent, got %g", got)
+	}
+}
+
 func TestClassifyLevel(t *testing.T) {
 	for _, tc := range []struct {
 		in   float64

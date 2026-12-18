@@ -125,7 +125,9 @@ func (p *Port) ReadFrames(ctx context.Context, out chan<- Frame) error {
 	}
 }
 
-// ReadConfig sends "Read" and parses the reply.
+// ReadConfig sends "Read" and parses the reply. It reads the port
+// directly, so it must not run while ReadFrames is consuming the same
+// port: the two would each get part of the reply.
 func (p *Port) ReadConfig(ctx context.Context) ([]Page, error) {
 	if err := p.SendCmd("Read"); err != nil {
 		return nil, err
@@ -145,6 +147,9 @@ func (p *Port) ReadConfig(ctx context.Context) ([]Page, error) {
 			return nil, err
 		}
 		buf = append(buf, tmp[:n]...)
+		if ConfigComplete(buf) {
+			break
+		}
 	}
 	pages := ParseConfigReply(buf)
 	if len(pages) == 0 {

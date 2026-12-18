@@ -31,19 +31,29 @@ type Readout struct {
 	Th *material.Theme
 }
 
+// linearPower returns the reading in watts. The meter reports it with a
+// resolution of 0.01 µW, which is too coarse below about 1 µW (it sends
+// zero under −50 dBm), so there it is derived from the dBm value.
+func linearPower(r Reading) float64 {
+	if r.WattsW >= 1e-6 {
+		return r.WattsW
+	}
+	return math.Pow(10, r.DBm/10) / 1000
+}
+
 // formatPower picks pW/nW/uW/mW/W based on magnitude.
 func formatPower(w float64) string {
 	if w <= 0 || math.IsNaN(w) {
 		return "— W"
 	}
 	switch {
-	case w < 1e-9:
+	case w < 0.99995e-9:
 		return fmt.Sprintf("%.2f pW", w*1e12)
-	case w < 1e-6:
+	case w < 0.99995e-6:
 		return fmt.Sprintf("%.2f nW", w*1e9)
-	case w < 1e-3:
+	case w < 0.99995e-3:
 		return fmt.Sprintf("%.2f µW", w*1e6)
-	case w < 1.0:
+	case w < 0.99995:
 		return fmt.Sprintf("%.2f mW", w*1e3)
 	default:
 		return fmt.Sprintf("%.2f W", w)
@@ -68,7 +78,7 @@ func (rd *Readout) Layout(gtx layout.Context, r Reading, live bool, st state.Sta
 	value, linear, valCol := "−−.−", "no reading", colTextMute
 	if live {
 		value = minus(fmt.Sprintf("%+.1f", r.DBm))
-		linear = formatPower(r.WattsW)
+		linear = formatPower(linearPower(r))
 		valCol = colText
 		if classifyLevel(inputLevel(r)) == levelOverload {
 			valCol = colDanger

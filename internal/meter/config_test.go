@@ -4,6 +4,18 @@ package meter
 
 import "testing"
 
+// A reply is complete once all nine stored entries have arrived, even
+// with streaming frames interleaved; a partial one is not.
+func TestConfigComplete(t *testing.T) {
+	full := []byte("a-60300000uAR0100+00.00300+00.00300+00.00400+00.01000+00.02000+00.05000+00.06000+00.06000+00.0Aa-59800000uA")
+	if !ConfigComplete(full) {
+		t.Fatal("a whole reply should be reported complete")
+	}
+	if ConfigComplete(full[:60]) {
+		t.Fatal("a truncated reply should not be reported complete")
+	}
+}
+
 func TestParseConfigReply_RealBytes(t *testing.T) {
 	in := []byte("a-45800002uAR0100+00.00200+00.00300+00.00400+00.0R\nVER\nver1000+00.02000+00.05000+00.06000+00.0Aa-43900004uA")
 	pages := ParseConfigReply(in)

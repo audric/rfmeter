@@ -90,6 +90,23 @@ func (c *Controller) connect(dev string) {
 	c.mu.Unlock()
 	log.Printf("connected: %s", dev)
 
+	// Read the band settings before the frame reader starts. Both read
+	// the same port; run together they split the reply between them and
+	// the settings were intermittently lost, leaving the panel showing
+	// factory defaults and no offset.
+	for attempt := 1; attempt <= 2; attempt++ {
+		pages, err := p.ReadConfig(ctx)
+		if err != nil {
+			log.Printf("ReadConfig (attempt %d): %v", attempt, err)
+			continue
+		}
+		c.mu.Lock()
+		c.pages = pages
+		c.mu.Unlock()
+		c.updateReadCtx()
+		break
+	}
+
 	frames := make(chan meter.Frame, 256)
 	go func() {
 		err := p.ReadFrames(ctx, frames)
@@ -100,21 +117,6 @@ func (c *Controller) connect(dev string) {
 		c.App.Controls.Connected = false
 		c.App.Controls.PortLabel = "disconnected"
 		c.mu.Unlock()
-	}()
-
-	// Fetch page config in the background so the status line can show MHz.
-	go func() {
-		pctx, pcancel := context.WithTimeout(ctx, 3*time.Second)
-		defer pcancel()
-		pages, err := p.ReadConfig(pctx)
-		if err != nil {
-			log.Printf("ReadConfig: %v", err)
-			return
-		}
-		c.mu.Lock()
-		c.pages = pages
-		c.mu.Unlock()
-		c.updateReadCtx()
 	}()
 
 	go func() {
