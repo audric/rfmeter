@@ -160,7 +160,7 @@ func (p *Plot) draw(gtx layout.Context, th *material.Theme, frames []meter.Frame
 		fill(gtx, colGrid, image.Rect(x, trace.Min.Y, x+1, trace.Max.Y))
 		secsAgo := windowS * (1 - frac)
 		lbl, ax := minus(fmt.Sprintf("-%.0f s", secsAgo)), float32(0.5)
-		if step := windowS / xTicks; step != math.Trunc(step) {
+		if step := windowS / xTicks; math.Abs(step-math.Round(step)) > 0.05 {
 			lbl = minus(fmt.Sprintf("-%.1f s", secsAgo))
 		}
 		if i == xTicks {

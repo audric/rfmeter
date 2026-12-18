@@ -6,11 +6,9 @@ the Linux system libraries from the README (`libxkbcommon`, X11,
 Wayland, EGL) are needed: Gio links directly against the Windows
 graphics stack.
 
-![rfmeter running on Windows, connected to COM9](windows-interface.png)
+![The Windows build of rfmeter showing the demo signal](windows-interface.png)
 
-*This capture shows the previous interface. The current one is the same
-on Windows as on Linux — see the screenshot in the
-[README](../README.md).*
+*The Windows build (`rfmeter.exe -demo`), captured running under Wine.*
 
 ## Prerequisites
 
